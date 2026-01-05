@@ -1,0 +1,42 @@
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: candidate_deployment_backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgrespassword@host.docker.internal:5432/candidate_deployment
+      CORS_ORIGINS: http://localhost:3003
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./backend:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    networks:
+      - candidate_deployment
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: candidate_deployment_frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8002
+    ports:
+      - "3003:3003"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    restart: unless-stopped
+    networks:
+      - candidate_deployment
+
+networks:
+  candidate_deployment:
+    driver: bridge
